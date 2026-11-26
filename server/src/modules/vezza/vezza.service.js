@@ -21,6 +21,31 @@ export function _configurarParaTests({ fetchImpl } = {}) {
 
 export const configurado = () => Boolean(env.VEZZA_URL && env.VEZZA_TOKEN);
 
+const url = (ruta) => `${env.VEZZA_URL.replace(/\/+$/, '')}${ruta}`;
+const opciones = () => ({ headers: { Authorization: `Bearer ${env.VEZZA_TOKEN}`, Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+
+const tokenInvalido = () =>
+  new ErrorApp('VEZZA no reconoce este sistema. Avisale a VEZZA para que revise la conexión.', { codigo: 'VEZZA_TOKEN_INVALIDO', status: 502 });
+const sinConexion = () => new ErrorApp('No pudimos conectarnos con VEZZA. Probá de nuevo en unos minutos.', { codigo: 'VEZZA_SIN_CONEXION', status: 502 });
+
+/** GET a VEZZA con el token del sistema; devuelve `data`. Un token rechazado o una respuesta rota terminan en un ErrorApp. */
+export async function pedirAVezza(ruta) {
+  let res;
+  try {
+    res = await pedir(url(ruta), opciones());
+  } catch (err) {
+    logger.warn({ err: err?.message, ruta }, 'VEZZA no respondió');
+    throw sinConexion();
+  }
+  if (res.status === 401) throw tokenInvalido();
+  const cuerpo = res.ok ? await res.json().catch(() => null) : null;
+  if (!cuerpo?.data) {
+    logger.warn({ status: res.status, ruta }, 'VEZZA respondió con un error');
+    throw sinConexion();
+  }
+  return cuerpo.data;
+}
+
 const conEstado = (desactualizado) => ({ ...cache.datos, actualizado_en: new Date(cache.en).toISOString(), desactualizado });
 
 export async function obtenerCuenta({ actualizar = false } = {}) {
@@ -30,32 +55,17 @@ export async function obtenerCuenta({ actualizar = false } = {}) {
   const edad = cache ? Date.now() - cache.en : Infinity;
   if (edad < (actualizar ? ACTUALIZAR_MIN_MS : CACHE_MS)) return conEstado(false);
 
-  let res;
   try {
-    res = await pedir(`${env.VEZZA_URL.replace(/\/+$/, '')}/api/sistema-cuenta`, {
-      headers: { Authorization: `Bearer ${env.VEZZA_TOKEN}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    cache = { datos: await pedirAVezza('/api/sistema-cuenta'), en: Date.now() };
+    return conEstado(false);
   } catch (err) {
-    logger.warn({ err: err?.message }, 'VEZZA no respondió');
-    return ultimoConocido();
+    if (err.codigo === 'VEZZA_TOKEN_INVALIDO') {
+      // El token ya no vale (lo regeneraron o borraron el sistema): no se muestran datos viejos como si siguieran conectados.
+      cache = null;
+      throw err;
+    }
+    // VEZZA no respondió: lo último que se vio, marcado como desactualizado.
+    if (cache) return conEstado(true);
+    throw err;
   }
-
-  if (res.status === 401) {
-    // El token ya no vale (lo regeneraron o borraron el sistema): no se muestran datos viejos como si siguieran conectados.
-    cache = null;
-    throw new ErrorApp('VEZZA no reconoce este sistema. Avisale a VEZZA para que revise la conexión.', { codigo: 'VEZZA_TOKEN_INVALIDO', status: 502 });
-  }
-  const cuerpo = res.ok ? await res.json().catch(() => null) : null;
-  if (!cuerpo?.data) {
-    logger.warn({ status: res.status }, 'VEZZA respondió con un error');
-    return ultimoConocido();
-  }
-  cache = { datos: cuerpo.data, en: Date.now() };
-  return conEstado(false);
-}
-
-function ultimoConocido() {
-  if (cache) return conEstado(true);
-  throw new ErrorApp('No pudimos conectarnos con VEZZA. Probá de nuevo en unos minutos.', { codigo: 'VEZZA_SIN_CONEXION', status: 502 });
 }

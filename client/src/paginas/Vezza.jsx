@@ -6,6 +6,7 @@ import { useDialogos } from '../contexto/Dialogos.jsx';
 import { Boton } from '../componentes/Boton.jsx';
 import { Cargando, Dato, Encabezado, ErrorCarga, Etiqueta, Tabla, Tarjeta, Vacio } from '../componentes/Varios.jsx';
 import { fecha, fechaHora } from '../lib/formato.js';
+import { ComprobantesVezza, monto } from './VezzaComprobantes.jsx';
 
 // "Acceder a VEZZA": el estado de la cuenta del negocio con VEZZA (quien hizo y mantiene este sistema).
 // Se entra con la sesión del propio sistema; los datos los pide el servidor a VEZZA. Es solo informativo.
@@ -19,10 +20,6 @@ const ESTADO_COBRO = {
 const ESTADO_SUSCRIPCION = { pausada: ['Pausada', 'gris'], cancelada: ['Dada de baja', 'gris'] };
 const MODALIDAD = { debito: 'Débito automático', transferencia: 'Transferencia' };
 const FRECUENCIA = { mensual: 'por mes', anual: 'por año' };
-
-function monto(valor, moneda = 'ARS') {
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: moneda, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(valor ?? 0));
-}
 
 function diasTexto(dias) {
   if (dias === null || dias === undefined) return '';
@@ -40,10 +37,11 @@ function Suscripcion({ s }) {
       <div className="space-y-2.5">
         <Dato etiqueta="Monto" fuerte>{`${monto(s.monto, s.moneda)} ${FRECUENCIA[s.frecuencia] ?? ''}`}</Dato>
         {s.estado === 'activa' && (
-          <Dato etiqueta="Pago hasta" tono={s.cobro_estado === 'vencido' ? 'malo' : s.cobro_estado === 'por_vencer' ? 'alerta' : undefined}>
+          <Dato etiqueta="Próximo vencimiento" tono={s.cobro_estado === 'vencido' ? 'malo' : s.cobro_estado === 'por_vencer' ? 'alerta' : undefined}>
             {s.pago_hasta ? `${fecha(s.pago_hasta)} · ${diasTexto(s.cobro_dias)}` : 'Sin fecha'}
           </Dato>
         )}
+        {s.dia_vencimiento && <Dato etiqueta="Vence">{`El ${s.dia_vencimiento} de cada mes`}</Dato>}
         <Dato etiqueta="Forma de pago">{debito}</Dato>
         {s.fecha_inicio && <Dato etiqueta="Desde">{fecha(s.fecha_inicio)}</Dato>}
       </div>
@@ -75,6 +73,7 @@ export function Vezza() {
       <div className="mx-auto max-w-4xl">
         <Encabezado titulo="Acceder a VEZZA" icono={BadgeCheck} subtitulo="Tu cuenta con VEZZA" />
         <ErrorCarga error={cuenta.error} reintentar={() => cuenta.refetch()} />
+        <div className="mt-6"><ComprobantesVezza /></div>
       </div>
     );
   }
@@ -131,6 +130,8 @@ export function Vezza() {
           filas={c.pagos}
         />
       </Tarjeta>
+
+      <ComprobantesVezza />
 
       <p className="text-center text-sm text-texto-suave">
         Actualizado el {fechaHora(c.actualizado_en)} · ¿Dudas con tu cuenta? Escribile a VEZZA.
