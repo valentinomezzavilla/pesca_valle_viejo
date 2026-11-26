@@ -22,6 +22,7 @@ import { FichaProveedor } from './paginas/proveedores/FichaProveedor.jsx';
 import { Clientes } from './paginas/clientes/Clientes.jsx';
 import { CuentaCliente } from './paginas/clientes/CuentaCliente.jsx';
 import { Reportes } from './paginas/reportes/Reportes.jsx';
+import { Vezza } from './paginas/Vezza.jsx';
 
 function SoloCon({ permiso, children }) {
   const { puede } = useSesion();
@@ -55,6 +56,7 @@ export function App() {
         <Route path="reportes" element={<SoloCon permiso="reportes.ver"><Reportes /></SoloCon>} />
         <Route path="usuarios" element={<SoloCon permiso="usuarios.gestionar"><Usuarios /></SoloCon>} />
         <Route path="configuracion" element={<SoloCon permiso="configuracion.editar"><Configuracion /></SoloCon>} />
+        <Route path="vezza" element={<SoloCon permiso="vezza.ver"><Vezza /></SoloCon>} />
         <Route path="mi-cuenta" element={<MiCuenta />} />
         <Route path="*" element={<Navigate to="/vender" replace />} />
       </Route>

@@ -32,6 +32,8 @@ export const PERMISOS = {
   // Habilitar cuenta corriente, cambiar límite o plazo, anular un cobro
   'clientes.administrar_cuenta': ['DUENO'],
   'reportes.ver': ['DUENO'],
+  // Estado de la cuenta del negocio con VEZZA (quien hizo y mantiene el sistema)
+  'vezza.ver': ['DUENO'],
 };
 
 export const PERMISOS_CON_PIN = ['ventas.anular', 'ventas.descuento_libre', 'caja.retiro', 'stock.ajustar', 'clientes.exceder_limite', 'clientes.administrar_cuenta'];

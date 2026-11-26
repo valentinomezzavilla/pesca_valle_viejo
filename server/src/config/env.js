@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 process.env.TZ ||= 'America/Argentina/Cordoba';
 
+// Una variable vacía (VEZZA_URL=) cuenta como no cargada.
+const vacioANull = (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
 const esquema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(3000),
@@ -17,6 +20,9 @@ const esquema = z.object({
   ADMIN_USUARIO: z.string().default('admin'),
   ADMIN_PASSWORD: z.string().optional(),
   ADMIN_PIN: z.string().optional(),
+  // Conexión con el admin de VEZZA (módulo "Acceder a VEZZA"). Sin las dos, el módulo avisa que no está configurado.
+  VEZZA_URL: z.preprocess(vacioANull, z.string().url('VEZZA_URL tiene que ser una URL (ej. https://vezzadev.com)').optional()),
+  VEZZA_TOKEN: z.preprocess(vacioANull, z.string().optional()),
 });
 
 const resultado = esquema.safeParse(process.env);

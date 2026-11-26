@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
-  BarChart3, BookUser, Boxes, ClipboardList, House, LogOut, Menu, Monitor, Moon, PackagePlus, Receipt, Settings, ShoppingCart, Sun, Tags, Trash2, Truck, Users, Wallet, X,
+  BadgeCheck, BarChart3, BookUser, Boxes, ClipboardList, House, LogOut, Menu, Monitor, Moon, PackagePlus, Receipt, Settings, ShoppingCart, Sun, Tags, Trash2, Truck, Users, Wallet, X,
 } from 'lucide-react';
 import { ROLES_ETIQUETA } from '@pescaderia/shared';
 import { get } from '../api/cliente.js';
@@ -38,6 +38,7 @@ const GRUPOS = [
       { a: '/reportes', texto: 'Reportes', icono: BarChart3, permiso: 'reportes.ver' },
       { a: '/usuarios', texto: 'Usuarios', icono: Users, permiso: 'usuarios.gestionar' },
       { a: '/configuracion', texto: 'Configuración', icono: Settings, permiso: 'configuracion.editar' },
+      { a: '/vezza', texto: 'Acceder a VEZZA', icono: BadgeCheck, permiso: 'vezza.ver' },
     ],
   },
 ];

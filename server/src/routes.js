@@ -16,6 +16,7 @@ import { reportesRouter } from './modules/reportes/reportes.routes.js';
 import { clientesRouter } from './modules/clientes/clientes.routes.js';
 import { mermasRouter } from './modules/mermas/mermas.routes.js';
 import { inventarioRouter } from './modules/inventario/inventario.routes.js';
+import { vezzaRouter } from './modules/vezza/vezza.routes.js';
 import { cajasRouter, cajaSesionesRouter, categoriasGastoRouter } from './modules/caja/caja.routes.js';
 
 export const rutas = Router();
@@ -50,3 +51,4 @@ rutas.use('/comprobantes', comprobantesRouter);
 rutas.use('/cajas', cajasRouter);
 rutas.use('/caja-sesiones', cajaSesionesRouter);
 rutas.use('/categorias-gasto', categoriasGastoRouter);
+rutas.use('/vezza', vezzaRouter);

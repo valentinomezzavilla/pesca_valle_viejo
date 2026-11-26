@@ -79,6 +79,7 @@ Completá en `.env`:
 | `POSTGRES_PASSWORD` | `openssl rand -base64 24 \| tr -d '/+='` |
 | `SESSION_SECRET` | `openssl rand -hex 32` |
 | `ADMIN_PASSWORD` / `ADMIN_PIN` | Contraseña y PIN del primer usuario dueño (cambiarlos después desde "Mi cuenta") |
+| `VEZZA_URL` / `VEZZA_TOKEN` | Las da VEZZA desde su admin (ficha del cliente → Sistemas → Conectar sistema). Activan el módulo **Acceder a VEZZA** del menú; sin ellas el módulo avisa que no está configurado y el resto anda igual |
 
 ## 7. Levantar el sistema
 
