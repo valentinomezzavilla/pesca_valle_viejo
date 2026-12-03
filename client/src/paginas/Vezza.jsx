@@ -47,14 +47,12 @@ function Suscripcion({ s, portalUrl }) {
       </div>
       {/* El sistema no cobra nada: el pago (Mercado Pago, transferencia o débito) se hace en el portal de VEZZA. */}
       {/^https?:\/\//.test(portalUrl ?? '') && s.estado === 'activa' && !s.debito_activo && (
-        <a
-          href={portalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primario px-4 font-semibold text-sobre-primario shadow-suave hover:bg-primario-hover focus-visible:ring-4 focus-visible:ring-anillo"
-        >
-          Pagar en el portal de VEZZA <ExternalLink size={16} aria-hidden />
-        </a>
+        // El servidor le pide a VEZZA un link de un solo uso: el dueño entra al portal sin escribir otra contraseña.
+        <form method="post" action="/api/vezza/acceder" target="_blank" rel="noopener" className="mt-4">
+          <Boton type="submit" iconoDerecha={ExternalLink} className="w-full">
+            Pagar en el portal de VEZZA
+          </Boton>
+        </form>
       )}
     </Tarjeta>
   );

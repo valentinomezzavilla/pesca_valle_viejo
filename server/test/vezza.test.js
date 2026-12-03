@@ -122,4 +122,62 @@ describe('Acceder a VEZZA', () => {
     expect(res.status).toBe(502);
     expect(res.body.error.codigo).toBe('VEZZA_TOKEN_INVALIDO');
   });
+
+  describe('Pagar en el portal (acceso automático)', () => {
+    const LINK = 'https://vezza.test/clientes/entrar?t=' + 'a'.repeat(64);
+    const destinoDe = (res) => res.text.match(/content="0;url=([^"]+)"/)?.[1];
+
+    it('pide el link a VEZZA con el token del sistema y salta a él', async () => {
+      responder = () => respuesta(200, { data: { url: LINK } });
+      const res = await admin.post('/api/vezza/acceder');
+      expect(res.status).toBe(200);
+      expect(res.type).toBe('text/html');
+      expect(destinoDe(res)).toBe(LINK);
+      expect(res.text).toContain(`href="${LINK}"`);
+      expect(pedidos).toHaveLength(1);
+      expect(pedidos[0].url).toBe('https://vezza.test/api/sistema-acceso');
+      expect(pedidos[0].opciones.method).toBe('POST');
+      expect(pedidos[0].opciones.headers.Authorization).toBe('Bearer vz_token-de-prueba');
+    });
+
+    it('si VEZZA no da el link, lleva al portal común', async () => {
+      for (const falla of [() => respuesta(500, { error: 'Error interno' }), () => respuesta(401, { error: 'Token inválido' }), () => respuesta(200, {}), () => { throw new Error('timeout'); }]) {
+        responder = falla;
+        const res = await admin.post('/api/vezza/acceder');
+        expect(res.status).toBe(200);
+        expect(destinoDe(res)).toBe('https://vezza.test/clientes');
+      }
+    });
+
+    it('no sigue un link que no sea del dominio de VEZZA', async () => {
+      for (const ajeno of ['https://malo.test/clientes/entrar?t=1', 'javascript:alert(1)', 'no es una url', 42]) {
+        responder = () => respuesta(200, { data: { url: ajeno } });
+        const res = await admin.post('/api/vezza/acceder');
+        expect(destinoDe(res)).toBe('https://vezza.test/clientes');
+      }
+    });
+
+    it('escapa el link en la página', async () => {
+      responder = () => respuesta(200, { data: { url: 'https://vezza.test/clientes/entrar?t=1&x="><script>' } });
+      const res = await admin.post('/api/vezza/acceder');
+      expect(res.text).not.toContain('<script>');
+      expect(res.text).toContain('&amp;x=');
+    });
+
+    it('un cajero no puede y sin sesión pide ingresar, sin llamar a VEZZA', async () => {
+      const { app } = await import('./helpers.js');
+      const { default: request } = await import('supertest');
+      expect((await (await crearCajero()).post('/api/vezza/acceder')).status).toBe(403);
+      expect((await request(app).post('/api/vezza/acceder')).status).toBe(401);
+      expect(pedidos).toHaveLength(0);
+    });
+
+    it('sin configurar avisa y no llama a VEZZA', async () => {
+      env.VEZZA_TOKEN = undefined;
+      const res = await admin.post('/api/vezza/acceder');
+      expect(res.status).toBe(503);
+      expect(res.body.error.codigo).toBe('VEZZA_NO_CONFIGURADO');
+      expect(pedidos).toHaveLength(0);
+    });
+  });
 });

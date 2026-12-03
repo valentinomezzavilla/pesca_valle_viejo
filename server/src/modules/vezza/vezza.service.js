@@ -27,6 +27,8 @@ const opciones = () => ({ headers: { Authorization: `Bearer ${env.VEZZA_TOKEN}`,
 const tokenInvalido = () =>
   new ErrorApp('VEZZA no reconoce este sistema. Avisale a VEZZA para que revise la conexión.', { codigo: 'VEZZA_TOKEN_INVALIDO', status: 502 });
 const sinConexion = () => new ErrorApp('No pudimos conectarnos con VEZZA. Probá de nuevo en unos minutos.', { codigo: 'VEZZA_SIN_CONEXION', status: 502 });
+const sinConfigurar = () =>
+  new ErrorApp('La conexión con VEZZA todavía no está configurada. Avisale a VEZZA para que la active.', { codigo: 'VEZZA_NO_CONFIGURADO', status: 503 });
 
 /** GET a VEZZA con el token del sistema; devuelve `data`. Un token rechazado o una respuesta rota terminan en un ErrorApp. */
 export async function pedirAVezza(ruta) {
@@ -49,9 +51,7 @@ export async function pedirAVezza(ruta) {
 const conEstado = (desactualizado) => ({ ...cache.datos, actualizado_en: new Date(cache.en).toISOString(), desactualizado });
 
 export async function obtenerCuenta({ actualizar = false } = {}) {
-  if (!configurado()) {
-    throw new ErrorApp('La conexión con VEZZA todavía no está configurada. Avisale a VEZZA para que la active.', { codigo: 'VEZZA_NO_CONFIGURADO', status: 503 });
-  }
+  if (!configurado()) throw sinConfigurar();
   const edad = cache ? Date.now() - cache.en : Infinity;
   if (edad < (actualizar ? ACTUALIZAR_MIN_MS : CACHE_MS)) return conEstado(false);
 
@@ -68,4 +68,25 @@ export async function obtenerCuenta({ actualizar = false } = {}) {
     if (cache) return conEstado(true);
     throw err;
   }
+}
+
+const ACCESO_TIMEOUT_MS = 5_000; // el dueño espera en una pestaña en blanco: no más que esto
+
+/**
+ * A dónde mandar al dueño para pagar: un link de un solo uso que lo deja adentro del portal de VEZZA sin pedirle la contraseña
+ * (VEZZA lo da a cambio del token de este sistema) o, si VEZZA no lo da, el portal común, donde ve el login. Un fallo de VEZZA
+ * nunca le impide llegar a pagar.
+ */
+export async function urlDelPortal() {
+  if (!configurado()) throw sinConfigurar();
+  try {
+    const res = await pedir(url('/api/sistema-acceso'), { ...opciones(), method: 'POST', signal: AbortSignal.timeout(ACCESO_TIMEOUT_MS) });
+    const link = res.ok ? (await res.json().catch(() => null))?.data?.url : null;
+    // Solo se sigue un link del propio VEZZA: cualquier otro dominio se descarta.
+    if (typeof link === 'string' && new URL(link).origin === new URL(env.VEZZA_URL).origin) return new URL(link).href;
+    logger.warn({ status: res.status }, 'VEZZA no dio el link de acceso al portal');
+  } catch (err) {
+    logger.warn({ err: err?.message }, 'VEZZA no respondió al pedir el acceso al portal');
+  }
+  return url('/clientes');
 }
